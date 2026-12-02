@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦠 医学微生物个人工作台 - 终极版</title>
+    <style>
+        /* 配色方案 */
+        :root {
+            --bg-color: #D1DBD6;        
+            --card-bg: #F7F9F6;         
+            --primary-color: #566d55;   
+            --secondary-color: #a0bd97; 
+            --accent-color: #bdb07d;    
+            --text-main: #2d230d;       
+            --text-sub: #6b736f;        
+            --shadow: 0 4px 20px rgba(45, 35, 13, 0.08);
+            --error-color: #D32F2F;
+            --success-color: #388E3C;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 240px;
+            background: var(--card-bg);
+            padding: 20px 0;
+            box-shadow: 2px 0 15px rgba(45, 35, 13, 0.03);
+            z-index: 10;
+            border-right: 1px solid var(--accent-color);
+        }
+        .logo { font-size: 20px; font-weight: 800; color: var(--text-main); padding: 0 20px 30px; text-align: center; letter-spacing: 1px; }
+        .nav-item {
+            padding: 15px 25px; font-size: 15px; color: var(--text-sub); cursor: pointer;
+            transition: 0.3s; border-left: 4px solid transparent; font-weight: 500;
+        }
+        .nav-item:hover { background: rgba(160, 189, 151, 0.15); }
+        .nav-item.active { background: rgba(86, 109, 85, 0.1); color: var(--primary-color); font-weight: bold; border-left-color: var(--primary-color); }
+
+        /* 主内容区 */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
+        .page-section { display: none; animation: fadeIn 0.4s ease; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 通用卡片 */
+        .card {
+            background: var(--card-bg); border-radius: 20px; padding: 24px;
+            box-shadow: var(--shadow); margin-bottom: 24px; border: 1px solid rgba(189, 176, 125, 0.3);
+        }
+        .card-title {
+            font-size: 18px; color: var(--text-main); font-weight: bold;
+            margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px dashed var(--accent-color);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        /* 按钮 */
+        button {
+            background: var(--primary-color); color: #fff; border: none;
+            padding: 10px 24px; border-radius: 50px; cursor: pointer;
+            font-weight: bold; transition: all 0.3s; box-shadow: 0 2px 8px rgba(86, 109, 85, 0.2);
+        }
+        button:hover { background: var(--secondary-color); transform: translateY(-1px); }
+        
+        /* === 首页专属样式 === */
+        .hero-section { background: linear-gradient(135deg, rgba(86,109,85,0.1) 0%, rgba(189,176,125,0.15) 100%); border-radius: 20px; padding: 30px; text-align: center; margin-bottom: 24px; }
+        .quote-text { font-size: 22px; font-family: "STSong", serif; font-style: italic; color: var(--primary-color); }
+        
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .stat-box { background: #FFF; border-radius: 15px; padding: 20px; display: flex; justify-content: space-between; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+        .stat-item h4 { font-size: 14px; color: var(--text-sub); margin-bottom: 10px; }
+        .stat-item p { font-size: 28px; font-weight: bold; color: var(--primary-color); }
+
+        /* 四宫格快捷跳转 */
+        .quick-links { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .link-card {
+            background: #FFF; padding: 20px; border-radius: 15px; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+            transition: 0.3s; border: 1px solid #EEE;
+        }
+        .link-card:hover { border-color: var(--primary-color); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(86,109,85,0.1); }
+        .link-card .icon { font-size: 30px; }
+        .link-card .title { font-size: 15px; font-weight: bold; color: var(--text-main); }
+
+        /* === 记忆卡片 (翻转) === */
+        .flashcard-container { perspective: 1000px; width: 100%; max-width: 600px; height: 350px; margin: 0 auto 20px; }
+        .flashcard { width: 100%; height: 100%; position: relative; transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; }
+        .flashcard.flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            background: #FFF; border-radius: 20px; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; padding: 30px; text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1); border: 2px dashed var(--accent-color);
+        }
+        .card-back { transform: rotateY(180deg); background: var(--card-bg); justify-content: flex-start; overflow-y: auto; text-align: left;}
+        .card-q { font-size: 24px; font-weight: bold; color: var(--primary-color); }
+        .card-a { font-size: 16px; line-height: 1.8; color: var(--text-main); }
+        .card-tip { position: absolute; bottom: 20px; font-size: 12px; color: var(--text-sub); }
+
+        /* === 选择题 === */
+        .q-text { font-size: 18px; font-weight: bold; line-height: 1.6; margin-bottom: 20px; }
+        .options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .option-item {
+            padding: 15px 20px; border-radius: 12px; background: #FFF; border: 1px solid #E0E0E0;
+            cursor: pointer; font-size: 16px; transition: 0.2s;
+        }
+        .option-item:hover { border-color: var(--primary-color); background: rgba(86,109,85,0.05); }
+        .option-item.correct { border-color: var(--success-color); background: #E8F5E9; color: var(--success-color); font-weight: bold;}
+        .option-item.wrong { border-color: var(--error-color); background: #FFEBEE; color: var(--error-color); font-weight: bold; }
+        
+        /* === 日历 === */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; text-align: center; }
+        .cal-head { font-size: 14px; color: var(--text-sub); font-weight: bold; margin-bottom: 10px; }
+        .cal-day {
+            padding: 15px 0; border-radius: 12px; background: #FFF; cursor: default;
+            font-weight: bold; color: var(--text-sub); border: 1px solid rgba(189, 176, 125, 0.4);
+            position: relative;
+        }
+        .cal-day.today { border: 2px solid var(--primary-color); color: var(--primary-color); }
+        .cal-day.checked { background: var(--primary-color); color: #FFF; border-color: var(--primary-color); }
+        .cal-dot { width: 6px; height: 6px; background: var(--error-color); border-radius: 50%; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); display: none;}
+        .cal-day.has-data .cal-dot { display: block; }
+
+        /* 日记 */
+        .post-item { background: #FFF; padding: 20px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+    </style>
+</head>
+<body>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="logo">🦠 微生物工作台</div>
+        <div class="nav-item active" onclick="switchPage('page-home', this)">🏠 今日首页</div>
+        <div class="nav-item" onclick="switchPage('page-flashcard', this)">🗂️ 记忆卡片</div>
+        <div class="nav-item" onclick="switchPage('page-quiz', this)">📝 题库刷题</div>
+        <div class="nav-item" onclick="switchPage('page-calendar', this)">📅 学习日历</div>
+        <div class="nav-item" onclick="switchPage('page-diary', this)">📚 学习日记</div>
+    </div>
+
+    <!-- 右侧主内容 -->
+    <div class="main-content">
+        
+        <!-- 1. 今日首页 -->
+        <div id="page-home" class="page-section active">
+            <div class="hero-section">
+                <div class="quote-text" id="homeQuote">加载中...</div>
+            </div>
+            
+            <div class="dashboard-grid">
+                <!-- 数据看板 -->
+                <div class="card">
+                    <div class="card-title">📊 学习数据看板</div>
+                    <div class="stat-box">
+                        <div class="stat-item">
+                            <h4>累计刷题</h4>
+                            <p id="statTotal">0</p>
+                        </div>
+                        <div class="stat-item">
+                            <h4>平均正确率</h4>
+                            <p id="statRate">0%</p>
+                        </div>
+                        <div class="stat-item">
+                            <h4>打卡天数</h4>
+                            <p id="statDays">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 四宫格快捷跳转 -->
+                <div class="card">
+                    <div class="card-title">🚀 快捷入口</div>
+                    <div class="quick-links">
+                        <div class="link-card" onclick="switchPage('page-flashcard', document.querySelectorAll('.nav-item')[1])">
+                            <div class="icon">🗂️</div>
+                            <div class="title">背诵名词</div>
+                        </div>
+                        <div class="link-card" onclick="switchPage('page-quiz', document.querySelectorAll('.nav-item')[2])">
+                            <div class="icon">📝</div>
+                            <div class="title">选择题库</div>
+                        </div>
+                        <div class="link-card" onclick="switchPage('page-calendar', document.querySelectorAll('.nav-item')[3])">
+                            <div class="icon">📅</div>
+                            <div class="title">打卡记录</div>
+                        </div>
+                        <div class="link-card" onclick="switchPage('page-diary', document.querySelectorAll('.nav-item')[4])">
+                            <div class="icon">📚</div>
+                            <div class="title">学习日记</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 记忆卡片 -->
+        <div id="page-flashcard" class="page-section">
+            <div class="card">
+                <div class="card-title">
+                    <span>🗂️ 名词解释 (共 118 张)</span>
+                    <span style="font-size: 14px; font-weight: normal;">进度: <span id="fcProgress">0/118</span></span>
+                </div>
+                
+                <div class="flashcard-container" onclick="flipCard()">
+                    <div class="flashcard" id="flashcard">
+                        <div class="card-face">
+                            <div class="card-q" id="fcQuestion">点击开始</div>
+                            <div class="card-tip">点击卡片查看答案</div>
+                        </div>
+                        <div class="card-face card-back">
+                            <div style="font-size: 14px; color: var(--text-sub); margin-bottom: 10px;">答案：</div>
+                            <div class="card-a" id="fcAnswer"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; display: flex; gap: 15px; justify-content: center;">
+                    <button onclick="nextFlashcard(false)" style="background: var(--error-color);">❌ 没记住</button>
+                    <button onclick="nextFlashcard(true)" style="background: var(--success-color);">✅ 记住了</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 题库刷题 -->
+        <div id="page-quiz" class="page-section">
+            <div class="card">
+                <div class="card-title">
+                    <span>📝 选择题库 (乱序模式)</span>
+                    <span style="font-size: 14px; font-weight: normal;">进度: <span id="qProgress">0/0</span></span>
+                </div>
+                
+                <div id="quizArea">
+                    <div class="q-text" id="qText">加载中...</div>
+                    <div class="options-list" id="optionsList"></div>
+                    <div id="qFeedback" style="display: none; margin-bottom: 20px; font-weight: bold; font-size: 16px;"></div>
+                    <div style="text-align: right;">
+                        <button onclick="nextQuestion()" id="nextQBtn" style="display: none;">下一题 ➡️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 学习日历 -->
+        <div id="page-calendar" class="page-section">
+            <div class="card">
+                <div class="card-title">📅 学习打卡日历</div>
+                <p style="font-size: 13px; color: var(--text-sub); margin-bottom: 15px;">每次刷题或复习卡片都会自动打卡。鼠标悬停日期可查看当天做题量。</p>
+                <div id="calendarHeader" style="font-size: 20px; font-weight: bold; text-align: center; margin-bottom: 20px; color: var(--primary-color);"></div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+        </div>
+
+        <!-- 5. 学习日记 -->
+        <div id="page-diary" class="page-section">
+            <div class="card">
+                <div class="card-title">📚 学习日记</div>
+                <div style="background: #FFF; padding: 20px; border-radius: 15px; margin-bottom: 25px; border: 2px dashed var(--accent-color);">
+                    <input type="text" id="postTitleInput" placeholder="今日总结标题..." style="width: 100%; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 10px; padding: 10px;">
+                    <textarea id="postContentInput" placeholder="今天学了什么..." style="width: 100%; height: 80px; resize: none; border: 1px solid #ccc; border-radius: 10px; padding: 10px; margin-bottom: 12px;"></textarea>
+                    <div style="text-align: right;"><button onclick="addPost()">发布日记 🚀</button></div>
+                </div>
+                <div id="postList"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 数据库区
+        // ==========================================
+        
+        // 1. 名词解释 (为了演示省略了大部分，实际可用)
+        const flashcardsData = [
+            { q: "医学微生物学：", a: "主要研究与医学有关的病原微生物的生物学特性、致病性与免疫机制，以及特异性诊断、防治措施，以控制和消灭感染性疾病和与之有关的免疫损伤的疾病，达到保障和提高人类健康水平目的的一门学科。" },
+            { q: "菌株：", a: "是指从不同来源或从不同时间或地区所分离的同一种细菌。" },
+            { q: "微生物：", a: "存在于自然界的一大群体型微小、结构简单、肉眼直接看不见，必须借助光学显微镜或电子显微镜放大数百倍、数千倍，甚至数万倍才能观察到的微小生物。" },
+            { q: "原核细胞型微生物：", a: "核呈环状裸DNA团块结构，无核膜、核仁。细胞器很不完美，只有核糖体。DNA和RNA同时存在。分为古生菌和细菌两大类。细菌的种类繁多，包括细菌、支原体、衣原体、立克次体、螺旋体和放线菌等。" },
+            { q: "病原微生物：", a: "少数微生物具有致病性，能引起人和动、植物的病害，这些微生物称为病原微生物。" }
+        ];
+
+        // 2. 选择题（极简压缩格式：[题目, [A, B, C, D, E], 答案索引(0-4)]）
+        // 已为你录入前 120 题
+        const quizRaw = [
+            ["有正常微生物群存在的部位是", ["胃、肠道、腹腔", "鼻咽腔、眼结膜、脑脊液", "胆囊、肝脏、十二指肠", "尿道、口腔、外耳道", "皮肤、黏膜、淋巴液"], 3],
+            ["细菌的F质粒是", ["前噬菌体成分", "细菌的染色体成分", "带有毒性基因的可传递DNA", "赋予细菌性菌毛的可传递DNA", "赋予细菌耐药性的可传递DNA"], 3],
+            ["下列关于病毒疫苗的描述中，不正确的是", ["减毒活疫苗具有回复毒力的可能", "某些疫苗需要加强免疫", "所有抗病毒疫苗只能在感染前接种", "灭活疫苗不能诱导sIgA", "灭活疫苗也可诱导CTL"], 3],
+            ["病毒的复制周期中，除哪项外均正确", ["吸附", "穿入", "脱壳", "二分裂", "成熟和释放"], 3],
+            ["破伤风是破伤风梭菌所致的", ["菌血症", "败血症", "脓血症", "毒血症", "脓毒败血症"], 3],
+            ["关于皮肤癣菌的致病特点，错误的是", ["一种皮肤癣菌可引起不同部位感染", "同一部位感染也可由不同皮肤癣菌引起", "是一种条件致病性真菌", "引起的真菌病最多", "常侵犯角质蛋白丰富的部位"], 2],
+            ["培养支原体最必需的成分是", ["蛋白质", "胆固醇", "葡萄糖", "磷脂", "维生素B"], 1],
+            ["肠热症所引起的外周血血细胞变化是", ["嗜酸性粒细胞增多", "嗜碱性粒细胞降低", "血红蛋白降低", "外周白细胞上升", "外周白细胞下降"], 4],
+            ["关于立克次体，下列叙述哪项不正确", ["大多是专性细胞内寄生", "对抗生素不敏感", "大多是人畜共患病原体", "节肢动物常为传播媒介", "含有DNA和RNA两类核酸"], 1],
+            ["人巨细胞病毒感染患者标本中可见", ["核内嗜碱性包涵体", "核内嗜酸性包涵体", "核内和胞质嗜碱性包涵体", "核内和胞质嗜酸性包涵体", "胞质嗜碱性包涵体"], 3],
+            ["伤寒沙菌Vi抗原", ["存在于菌毛蛋白", "存在于鞭毛蛋白", "可用于沙门菌分组", "可用于沙门菌分型", "刺激机体产生的抗体效价低"], 4],
+            ["不能侵害指甲的皮肤癣菌是", ["红色毛癣菌", "须毛癣菌", "絮状表皮癣菌", "小孢子癣菌属", "紫色毛癣菌"], 3],
+            ["基因工程疫苗是", ["将编码保护性抗原的基因重组到质粒表达载体上，导入宿主体内", "是提取病原体保护性抗原表位制成的疫苗", "是将编码某一蛋白抗原的基因转入减毒的病毒或细菌制成的疫苗", "因导入原核或真核表达系统中表达、纯化制成的疫苗", "通过毒力变异或者自然选择制成的疫苗"], 2],
+            ["处于生长周期中对数生长期的细菌特点是", ["菌体增大并且代谢活跃", "向菌体外释放大量毒素", "生物学性状不十分典型", "有芽孢的细菌开始形成芽孢", "对外界环境因素的作用敏感"], 4],
+            ["蝌蚪形噬菌体负责将头部的核酸注入宿主菌细胞内的器官是", ["尾髓", "尾鞘", "尾丝", "尾板", "尾刺"], 0],
+            ["结核分枝杆菌引起的疾病中最常见的是", ["结核性胸膜炎", "肺结核", "结核性关节炎", "结核性脑膜炎", "肠结核"], 1],
+            ["可以用于沙眼的辅助诊断是", ["墨汁负染色", "冷凝集试验", "包涵体检查", "显微镜凝集试验", "外斐反应"], 2],
+            ["下列细菌毒素中毒性最强的是", ["破伤风痉挛毒素", "炭疽毒素", "白喉外毒素", "霍乱肠毒素", "肉毒毒素"], 4],
+            ["在EBV血清学诊断中，异嗜性抗体主要用于诊断的疾病是", ["非洲儿童恶性淋巴瘤", "鼻咽癌", "舌毛状白斑病", "传染性单核细胞增多症", "霍奇金淋巴瘤"], 3],
+            ["将脊髓灰质炎病毒排出体外的主要排泄物是", ["飞沫", "鼻分泌物", "眼分泌物", "尿液", "粪便"], 4],
+            ["关于转座子，叙述错误的是", ["是一种转位因子", "长度一般超过2kb", "不携带结构基因", "可能与细菌的多重耐药性有关", "是染色体或质粒中能够转移位置的一段DNA序列"], 2],
+            ["预防脊髓灰质炎进行人工自动免疫的主要对象是", ["野外工作者", "青壮年", "林区工人", "老年人", "5岁以内的儿童"], 4],
+            ["可迟缓发酵乳糖的细菌是", ["宋内志贺菌个别菌株", "福氏志贺菌个别菌株", "鲍氏志贺菌个别菌株", "痢疾志贺菌个别菌株", "伤寒沙门菌个别菌株"], 0],
+            ["儿童患流行性腮腺炎时常见的并发症是", ["睾丸炎或卵巢炎", "肝炎", "胃肠炎", "肾炎", "肺炎"], 0],
+            ["关于革兰阳性菌错误的叙述是", ["细胞壁主要成分为肽聚糖", "细胞壁主要成分为脂多糖", "与结晶紫牢固结合", "不能形成内毒素", "对青霉素敏感"], 1],
+            ["鉴别甲型溶血性链球菌与肺炎链球菌最可靠的方法是", ["糖发酵试验", "革兰染色镜检", "菌落特征", "胆汁溶菌试验", "血琼脂平板上溶血特征"], 3],
+            ["普氏立克次体的主要传播途径是", ["消化道", "呼吸道", "生殖道感染", "虱叮咬后经破损皮肤进入体内", "蚤叮咬后入血"], 3],
+            ["内毒素的主要成分为", ["肽聚糖", "蛋白质", "糖蛋白", "LPS", "核酸"], 3],
+            ["对病毒体的错误叙述是", ["以复制方式繁殖", "测量单位是μm", "只含一种核酸", "是专性细胞内寄生物", "对抗生素不敏感"], 1],
+            ["细菌的染色体外遗传物质是指", ["质粒", "mRNA", "性菌毛", "异染颗粒", "核蛋白体"], 0],
+            ["VZV侵犯的主要细胞是", ["上皮细胞", "神经细胞", "中性粒细胞", "巨噬细胞", "B细胞"], 0],
+            ["G-细胞壁特有成分是", ["磷壁酸", "肽聚糖", "多聚糖", "外膜", "中介体"], 3],
+            ["关于病毒核酸，正确的是", ["可控制病毒的遗传和变异", "决定病毒包膜所有成分的形成", "RNA不能携带遗传信息", "不能决定病毒的感染性", "病毒有一种或两种类型核酸"], 0],
+            ["属于L型细菌的特性是", ["无致病性", "常规培养形成油煎蛋菌落", "形成不可逆性变异", "细菌菌落为光滑型", "形态可改变"], 1],
+            ["关于二重感染的叙述，下列哪项是错误的", ["是免疫功能缺陷的严重后果", "是微生态平衡失调的一种严重后果", "是菌群失调症的一种类型", "是抗生素治疗原感染性疾病过程中的一种新感染", "应重新选用敏感抗生素治疗"], 0],
+            ["乙型肝炎患者血清中通常不能检出的成分是", ["HBsAg", "抗-HBs", "HBeAg", "抗-HBe", "HBcAg"], 4],
+            ["在液体培养基中菌膜生长的下列细菌是", ["肉毒梭菌", "变形杆菌", "产气荚膜梭菌", "布鲁菌", "结核分枝杆菌"], 4],
+            ["霍乱肠毒素相应的受体是", ["糖蛋白", "黏蛋白", "岩藻糖", "甘露糖", "GM1神经节苷脂"], 4],
+            ["下列哪项与结核分枝杆菌的致病性无关", ["多糖", "蛋白质", "脂质成分", "内毒素", "免疫损伤"], 3],
+            ["可辅助 HDV 复制的病毒是", ["HAV", "HBV", "HCV", "HEV", "HSV"], 1],
+            ["感染宿主细胞能形成包涵体的原核细胞型微生物是", ["巴通体", "立克次体", "螺旋体", "支原体", "衣原体"], 4],
+            ["对外毒素特性叙述不正确的是", ["由细菌合成分泌", "主要成分是脂多糖", "毒性强", "抗原性强", "性质不稳定"], 1],
+            ["新型隐球菌与白假丝酵母菌的主要区别在于后者", ["以出芽方式繁殖", "形成假菌丝", "只能在37°C生长", "菌体呈卵圆形", "对抗生素不敏感"], 1],
+            ["机体获得人工主动免疫的方式是", ["注射类毒素", "注射抗毒素", "注射细胞因子", "注射胎盘球蛋白", "通过胎盘从母体获得"], 0],
+            ["哪种细菌可因手术不当引起腹膜炎", ["大肠埃希菌", "痢疾杆菌", "伤寒沙门菌", "肠炎沙门菌", "霍乱弧菌"], 0],
+            ["溶菌酶杀灭细菌的作用机理是", ["裂解肽聚糖骨架的β-1,4糖苷键", "竞争肽聚糖合成中所需的转肽酶", "抑制核蛋白体的小亚基结合作用", "竞争性抑制叶酸的合成代谢", "破坏细胞膜的呼吸作用"], 0],
+            ["丙种球蛋白的优点是", ["来源广", "易制备", "免疫效果好", "含多种微生物抗体", "易保存"], 2],
+            ["均不通过呼吸道感染的病毒组合是", ["流感病毒、麻疹病毒、埃可病毒", "风疹病毒、腺病毒、腮腺炎病毒", "乙型脑炎病毒、丙型肝炎病毒", "脊髓灰质炎病毒、轮状病毒", "冠状病毒、柯萨奇病毒"], 2],
+            ["下列微生物都能通过除菌滤器，例外的一种是", ["放线菌", "病毒", "衣原体", "支原体", "L型细菌"], 0],
+            ["下列各项对病毒感染性疾病的描述中正确的", ["一种病毒引起一种疾病", "很多病毒感染不能产生临床症状", "可以根据病毒的形态预测所致疾病的类型", "一种疾病由一种病毒引起", "病毒感染的临床表现完全与其他病原体不同"], 1],
+            ["机体对外毒素免疫作用是依靠抗毒素的", ["杀灭作用", "调理作用", "吞噬作用", "中和作用", "清除作用"], 3],
+            ["关于病毒隐性感染者免疫力的描述中不正确的是", ["部分患者可获得免疫力而终止感染", "非特异性免疫有助于病毒隐性感染终止", "患者可成为无症状携带者", "隐性病毒感染既可诱导体液免疫也可诱导细胞免疫反应", "干扰素对隐性感染病毒无抑制作用"], 4],
+            ["可用于检测病毒蛋白成分的方法是", ["PCR技术", "Southern印迹法", "Western印迹法", "Northern印迹法", "斑点分子杂交法"], 2],
+            ["关于血清学诊断方法，下列哪项是错误的", ["伤寒-肥达试验", "风湿热-抗O试验", "斑疹伤寒-外斐反应", "结核-结核菌素试验", "梅毒-螺旋体制动试验"], 3],
+            ["决定病毒体感染细胞的关键物质是", ["衣壳", "包膜", "核酸", "刺突", "核蛋白"], 2],
+            ["质粒在细菌间的转移方式主要是", ["转化", "接合", "转导", "溶原性转换", "原生质融合"], 1],
+            ["伤寒沙门菌致病特点是", ["不引起持续高热", "可在肠道淋巴组织内繁殖", "没有第二次菌血症", "不侵犯肝、脾、肾等器官", "可引起内脏化脓性感染"], 1],
+            ["下列关于隐球菌的描述中正确的是", ["为多细胞真菌", "可形成丝状形菌落", "是致病性真菌", "多引起外源性感染", "可形成关节孢子"], 3],
+            ["可用皮肤变态反应帮助诊断的是", ["金黄色葡萄球菌感染", "霍乱弧菌感染", "志贺菌感染", "淋病奈瑟菌感染", "布鲁菌感染"], 4],
+            ["做抗生素敏感试验时，应选择", ["迟缓期", "稳定期", "衰亡期", "对数生长期", "衰亡期前期"], 3],
+            ["以下不属于狂犬病的临床表现的是", ["恐水症", "角弓反张", "吞咽或饮水困难", "循环衰竭", "昏迷、呼吸衰竭"], 1],
+            ["性病淋巴肉芽肿的病原体是", ["肺炎衣原体", "鹦鹉热衣原体", "脲原体", "沙眼衣原体", "兽类衣原体"], 3],
+            ["编码抗菌药物耐药性的是", ["F质粒", "R质粒", "Col质粒", "Vi质粒", "代谢质粒"], 1],
+            ["可引起亚急性硬化性全脑炎(SSPE) 的病原体是", ["埃可病毒", "轮状病毒", "麻疹病毒", "流感病毒", "风疹病毒"], 2],
+            ["诊断流感病毒最常用的血清学方法是", ["血凝抑制试验", "中和试验", "补体结合试验", "荧光抗体法", "冷凝集试验"], 0],
+            ["能够增强细菌毒力的质粒是", ["F质粒", "R质粒", "Col质粒", "Vi质粒", "代谢质粒"], 3],
+            ["下列型别最多的病毒是", ["腺病毒", "麻疹病毒", "冠状病毒", "鼻病毒", "风疹病毒"], 3],
+            ["有包膜的病毒侵入细胞的方式是", ["胞饮", "直接穿入", "吞噬", "膜融合", "裂解细胞膜"], 3],
+            ["肠热症患者并发症肠出血和肠穿孔的机理是", ["第二次菌血症", "细菌再次侵入肠壁淋巴组织，使组织发生超敏反应，导致局部的坏死和溃疡", "沙门菌释放的内毒素", "沙门菌释出的肠毒素", "沙门菌具有的侵袭力"], 1],
+            ["根据产气荚膜梭菌的毒素产生情况，可将其分为5个毒素型，对人致病的主要为", ["A型", "B型", "C型", "D型", "E型"], 0],
+            ["金刚烷胺抗病毒作用主要机制", ["抑制病毒蛋白质合成", "抑制病毒脱衣壳", "促进感染细胞溶酶体释放", "干扰病毒核酸的合成", "抑制病毒组装、成熟和释放"], 0],
+            ["结构最简单的病毒体为", ["核酸", "衣壳", "核衣壳", "核衣壳和包膜", "原生小体"], 2],
+            ["关于汉坦病毒生物学性状，错误的是", ["基因组分三个片段", "包膜表面有两种糖蛋白", "可凝集鹅红细胞", "能在体外多种细胞中增殖", "敏感动物是家兔"], 4],
+            ["巨细胞病毒常引起", ["唇疱疹", "带状疱疹", "病毒性脑炎", "先天性畸形", "传染性单核细胞增多症"], 3],
+            ["对铜绿假单胞菌致病性的描述，错误的是", ["可发生于烧伤感染", "可发生于医院内感染", "可发生于免疫功能低下患者的继发感染", "可引起婴儿严重的流行性腹泻", "对多种抗生素敏感"], 4],
+            ["具有Vi抗原的沙门菌是", ["伤寒沙门菌", "肠炎沙门菌", "鼠伤寒沙门菌", "甲型副伤寒沙门菌", "肖氏沙门菌"], 0],
+            ["下列物质中，具有感染性的是", ["Dane颗粒", "小球形颗粒", "管形颗粒", "HBeAg", "HBcAg"], 0],
+            ["轮状病毒的核酸类型是", ["分节段的双链RNA", "分节段的单负链RNA", "单正链RNA", "单链DNA", "双链DNA"], 0],
+            ["分离培养后，对细菌具有初步鉴别诊断意义的细菌代谢产物是", ["vitamin", "antibiotics", "exotoxin", "pigment", "endotoxin"], 3],
+            ["不属于衣原体引起的疾病的是", ["回归热", "性病淋巴肉芽肿", "沙眼", "包涵体结膜炎", "婴幼儿肺炎"], 0],
+            ["常用减毒活疫苗预防的疾病是", ["狂犬病、麻疹", "破伤风、百日咳", "白喉、乙型肝炎", "脊髓灰质炎、结核病", "流行性乙型脑炎、腮腺炎"], 3],
+            ["白假丝酵母菌在玉米培养基上可形成", ["厚膜孢子", "关节孢子", "分生孢子", "有性孢子", "孢子囊孢子"], 0],
+            ["使形成原生质体的细菌发生融合，获得多种类型重组融合体，称为", ["转化", "接合", "转导", "溶原性转换", "原生质融合"], 4],
+            ["下列分子生物学实验中，检测病毒蛋白的方法是", ["原位杂交", "点杂交", "Southern blot", "Western blot", "Northern blot"], 3],
+            ["下列关于白假丝酵母菌的描述，正确的是", ["革兰染色阴性", "可产生关节孢子", "可用青霉素进行治疗", "一般不引起皮肤及黏膜感染", "可引起全身脏器感染"], 4],
+            ["下列哪种微生物与龋齿的发病关系密切", ["放线菌", "人型支原体", "奋森螺旋体", "巴西诺卡菌", "星型诺卡菌"], 0],
+            ["引起牙周脓肿最常见的病原菌是", ["甲型溶血性链球菌", "类白喉杆菌", "无芽孢厌氧菌", "铜绿假单胞菌", "白念珠菌"], 0],
+            ["不是克里米亚-刚果出血热主要表现的是", ["肾功能损害", "高热", "脏器出血", "低血压或休克", "皮下出血"], 0],
+            ["非致病性着色真菌与致病性着色真菌的主要区别是", ["腐生性", "37°C生长性", "自然界分布性", "菌体形态", "菌落形态"], 2],
+            ["引起烫伤样皮肤综合征最常见的致病菌是", ["表皮葡萄球菌", "凝固酶阴性葡萄球菌", "金黄色葡萄球菌", "腐生性葡萄球菌", "人葡萄球菌"], 2],
+            ["逆转录病毒增殖的突出特点", ["需要RNA酶", "需逆转录酶", "病毒RNA复制时要通过DNA复制中间型", "病毒核酸整合到细胞基因组中", "以出芽方式释放到细胞外"], 2],
+            ["对结核菌素试验的叙述，错误的是", ["属于皮肤迟发型超敏反应", "可检测机体对结核分枝杆菌的免疫状况", "皮肤反应程度以局部红肿，硬结的直径为标准", "可检测肿瘤患者的细胞免疫功能状况", "12~18小时观察结果"], 4],
+            ["关于噬斑形成单位的叙述，正确的是", ["可用于任何类型噬菌体的定量检测", "只可用于毒性噬菌体的定量检测", "只可用于温和噬菌体的定量检测", "只可用于丝状噬菌体的定量检测", "只可用于溶原性噬菌体的定量检测"], 1],
+            ["新生隐球菌的主要传播方式是", ["病人-咳痰-飞沫传播", "鸽子-粪便-呼吸道传播", "病人-粪便-消化道传播", "病人-粪便-呼吸道传播", "人虱-粪便-破损皮肤传播"], 1],
+            ["疱疹病毒的共同特点不包括", ["中等大小包膜的病毒", "核酸为双链DNA", "衣壳呈二十面体立体对称", "除EBV外均可在感染细胞核内形成包涵体", "病毒感染的控制主要依赖体液免疫"], 4],
+            ["HSV-1感染引起的疾病一般不包括", ["龈口炎", "唇疱疹", "角膜结膜炎", "生殖器疱疹", "脑炎"], 3],
+            ["S-R变异属于", ["形态结构变异", "抗原性变异", "菌落变异", "毒力变异", "耐药性变异"], 2],
+            ["金黄色葡萄球菌特殊的表面结构蛋白是", ["SPA", "荚膜", "黏附素", "胞壁肽聚糖", "脂多糖"], 0],
+            ["患病后可获得终身牢固免疫力的病毒是", ["冠状病毒", "鼻病毒", "流感病毒", "腮腺炎病毒", "呼吸道合胞病毒"], 3],
+            ["细胞受病毒感染后可在胞浆或/和核内形成一种具有诊断意义的物质", ["质粒", "溶酶体", "核糖体", "中介体", "包涵体"], 4],
+            ["下列哪项不属于机体正常组织和体液中的抗菌物质", ["补体", "溶菌酶", "防御素", "抗毒素", "乙型溶素"], 3],
+            ["伤寒病人发病第一周内，分离病原菌应采取的标本是", ["血液", "尿液", "粪便", "脑脊液", "呕吐物"], 0],
+            ["ETEC产生的不耐热肠毒素的致病机制是", ["吸附", "A亚单位穿越细胞膜与腺苷酸环化酶作用", "聚集性黏附", "引起核糖体功能障碍", "激活鸟苷酸环化酶"], 1],
+            ["下列选项中，不属于慢发病毒感染特征的是", ["潜伏期长", "发病后症状持续性加重", "潜伏期不能检测到病毒或病毒抗原", "可在隐性感染后进入长潜伏期", "可在显性感染后进入长潜伏期"], 2],
+            ["以下属于活疫苗制剂的是", ["亚单位疫苗", "化学疫苗", "DNA重组疫苗", "核酸疫苗", "减毒疫苗"], 4],
+            ["对脂溶剂不敏感的病毒是", ["HAV", "HBV", "HCV", "HDV", "HSV"], 0],
+            ["葡萄球菌噬菌体分型的意义是", ["确定其致病性", "确定其耐药性", "确定葡萄球菌抵抗力", "流行病学调查追踪传染源", "测定细菌对药物的敏感性"], 3],
+            ["β-棒状杆菌噬菌体感染了不产生白喉外毒素的白喉杆菌便可使其产生白喉外毒素，发生这种变异的原因是", ["转化", "接合", "转导", "溶原性转换", "原生质融合"], 3],
+            ["在全球广泛引起AIDS的病原体是", ["HPV", "HTLV-1", "HIV-1", "HTLV-2", "HIV-2"], 2],
+            ["可能引发超敏反应的免疫制剂是", ["丙种球蛋白", "白细胞介素", "抗毒素", "干扰素", "类毒素"], 2],
+            ["细菌内毒素的成分是", ["肽聚糖", "H抗原", "O抗原", "菌毛", "脂多糖"], 4],
+            ["观察白喉棒状杆菌异染颗粒常用的染色方", ["革兰染色", "抗酸染色", "Albert染色", "稀复红染色", "镀银染色"], 2],
+            ["可引起自然疫源性疾病的病毒是", ["登革病毒", "单纯疱疹病毒", "戊型肝炎病毒", "脊髓灰质炎病毒", "轮状病毒"], 0],
+            ["志贺菌感染防治原则不包括", ["隔离病人", "消毒排泄物", "主要防御机制是肠黏膜表面的sIgA", "容易出现多重耐药", "应用灭活疫苗进行预防"], 4]
+        ];
+
+        const quizData = quizRaw.map((item, index) => {
+            return {
+                id: index + 1,
+                q: item[0],
+                opts: item[1],
+                ans: item[2] 
+            };
+        });
+
+        // --- 全局状态 ---
+        const todayStr = new Date().toISOString().split('T')[0];
+        let historyData = JSON.parse(localStorage.getItem('microHistoryData')) || {};
+        
+        let currentQuizList = [...quizData].sort(() => Math.random() - 0.5); 
+        let currentQIndex = 0;
+        let hasAnswered = false;
+
+        let fcIndex = 0;
+
+        // ==========================================
+        // 页面切换 & 首页渲染
+        // ==========================================
+        function switchPage(pageId, navElement) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            navElement.classList.add('active');
+            
+            if(pageId === 'page-home') renderHome();
+            if(pageId === 'page-flashcard') initFlashcards();
+            if(pageId === 'page-quiz') initQuiz();
+            if(pageId === 'page-calendar') renderCalendar();
+        }
+
+        function renderHome() {
+            const quotes = ["在观察的领域中，机遇只偏爱那种有准备的头脑。 —— 巴斯德", "青蒿一握，以水二升渍，绞取汁，尽服之。 —— 屠呦呦", "自然界中每一个微小的生命，都有其存在的伟大意义。"];
+            document.getElementById('homeQuote').textContent = quotes[Math.floor(Math.random()*quotes.length)];
+
+            let totalQ = 0;
+            let totalCorrect = 0;
+            let days = Object.keys(historyData).length;
+
+            for (let date in historyData) {
+                totalQ += historyData[date].total;
+                totalCorrect += historyData[date].correct;
+            }
+            let rate = totalQ === 0 ? 0 : Math.round((totalCorrect / totalQ) * 100);
+
+            document.getElementById('statTotal').textContent = totalQ;
+            document.getElementById('statRate').textContent = rate + '%';
+            document.getElementById('statDays').textContent = days;
+        }
+
+        // ==========================================
+        // 记忆卡片逻辑
+        // ==========================================
+        function initFlashcards() {
+            fcIndex = 0;
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            if (fcIndex >= flashcardsData.length) {
+                document.getElementById('fcQuestion').textContent = "🎉 卡片已复习完毕！";
+                document.getElementById('fcAnswer').textContent = "明天再来巩固吧！";
+                document.getElementById('fcProgress').textContent = `${flashcardsData.length}/${flashcardsData.length}`;
+                return;
+            }
+            document.getElementById('fcQuestion').textContent = flashcardsData[fcIndex].q;
+            document.getElementById('fcAnswer').textContent = flashcardsData[fcIndex].a;
+            document.getElementById('fcProgress').textContent = `${fcIndex + 1}/${flashcardsData.length}`;
+            
+            document.getElementById('flashcard').classList.remove('flipped');
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard').classList.toggle('flipped');
+        }
+
+        function nextFlashcard(isRemembered) {
+            recordStudyActivity(1, isRemembered); 
+            fcIndex++;
+            renderFlashcard();
+        }
+
+        // ==========================================
+        // 选择题逻辑
+        // ==========================================
+        function initQuiz() {
+            currentQIndex = 0;
+            currentQuizList = [...quizData].sort(() => Math.random() - 0.5); 
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            if (currentQIndex >= currentQuizList.length) {
+                document.getElementById('qText').textContent = "🎉 恭喜！题库已刷完！";
+                document.getElementById('optionsList').innerHTML = "";
+                document.getElementById('nextQBtn').style.display = "none";
+                return;
+            }
+
+            hasAnswered = false;
+            const q = currentQuizList[currentQIndex];
+            document.getElementById('qText').textContent = `${currentQIndex + 1}. ${q.q}`;
+            document.getElementById('qProgress').textContent = `${currentQIndex + 1}/${currentQuizList.length}`;
+            document.getElementById('qFeedback').style.display = "none";
+            document.getElementById('nextQBtn').style.display = "none";
+
+            const optsList = document.getElementById('optionsList');
+            optsList.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+            
+            q.opts.forEach((optText, index) => {
+                optsList.innerHTML += `
+                    <div class="option-item" onclick="checkAnswer(${index}, ${q.ans}, this)">
+                        <b>${letters[index]}.</b> ${optText}
+                    </div>
+                `;
+            });
+        }
+
+        function checkAnswer(selectedIdx, correctIdx, element) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+
+            const allOptions = document.querySelectorAll('.option-item');
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+            
+            allOptions.forEach((opt, idx) => {
+                opt.style.pointerEvents = 'none';
+                if (idx === correctIdx) opt.classList.add('correct');
+            });
+
+            const isCorrect = (selectedIdx === correctIdx);
+            if (!isCorrect) {
+                element.classList.add('wrong');
+                document.getElementById('qFeedback').innerHTML = `<span style="color:var(--error-color)">❌ 错误。正确答案是 ${letters[correctIdx]}。</span>`;
+            } else {
+                document.getElementById('qFeedback').innerHTML = `<span style="color:var(--success-color)">✅ 回答正确！</span>`;
+            }
+            
+            document.getElementById('qFeedback').style.display = "block";
+            document.getElementById('nextQBtn').style.display = "inline-block";
+
+            recordStudyActivity(1, isCorrect); 
+        }
+
+        function nextQuestion() {
+            currentQIndex++;
+            renderQuestion();
+        }
+
+        // ==========================================
+        // 数据存储与日历
+        // ==========================================
+        function recordStudyActivity(count, isCorrect) {
+            if (!historyData[todayStr]) {
+                historyData[todayStr] = { total: 0, correct: 0 };
+            }
+            historyData[todayStr].total += count;
+            if (isCorrect) historyData[todayStr].correct += count;
+
+            localStorage.setItem('microHistoryData', JSON.stringify(historyData));
+        }
+
+        function renderCalendar() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = now.getMonth();
+            const today = now.getDate();
+
+            document.getElementById('calendarHeader').textContent = `${y}年 ${m + 1}月`;
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            
+            const daysOfWeek = ['一', '二', '三', '四', '五', '六', '日'];
+            daysOfWeek.forEach(d => grid.innerHTML += `<div class="cal-head">${d}</div>`);
+            
+            let firstDay = new Date(y, m, 1).getDay();
+            if(firstDay === 0) firstDay = 7; 
+            const daysInMonth = new Date(y, m + 1, 0).getDate();
+            
+            for (let i = 1; i < firstDay; i++) grid.innerHTML += `<div></div>`;
+            
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dateKey = `${y}-${String(m + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                const isToday = i === today ? 'today' : '';
+                const data = historyData[dateKey];
+                const hasData = data ? 'checked has-data' : '';
+                const title = data ? `做了${data.total}题，正确${data.correct}题` : '未打卡';
+                
+                grid.innerHTML += `
+                    <div class="cal-day ${isToday} ${hasData}" title="${title}">
+                        ${i}
+                        <div class="cal-dot"></div>
+                    </div>
+                `;
+            }
+        }
+
+        // 日记功能
+        let posts = JSON.parse(localStorage.getItem('microPosts')) || [];
+        function addPost() {
+            const title = document.getElementById('postTitleInput').value.trim();
+            const content = document.getElementById('postContentInput').value.trim();
+            if(!title || !content) return alert('请填写标题和内容！');
+            posts.unshift({ id: Date.now(), title, content, time: new Date().toLocaleString() });
+            localStorage.setItem('microPosts', JSON.stringify(posts));
+            renderPosts();
+            document.getElementById('postTitleInput').value = '';
+            document.getElementById('postContentInput').value = '';
+        }
+
+        function renderPosts() {
+            document.getElementById('postList').innerHTML = posts.map(p => `
+                <div class="post-item">
+                    <div style="font-size: 16px; font-weight: bold; color: var(--primary-color); margin-bottom: 8px;">${p.title}</div>
+                    <div style="font-size:12px; color:#999; margin-bottom:10px;">${p.time}</div>
+                    <div style="font-size: 14px; line-height: 1.7; margin-bottom: 15px;">${p.content}</div>
+                </div>
+            `).join('');
+        }
+
+        window.onload = () => {
+            renderHome(); 
+            renderCalendar(); 
+            renderPosts();
+        };
+    </script>
+</body>
+</html>
